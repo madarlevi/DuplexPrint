@@ -18,8 +18,9 @@ It includes its PDF-processing components and uses the Windows PDF renderer:
 
 | Edition | Use | Availability |
 | --- | --- | --- |
+| **Setup (Inno Setup)** | Per-user installer: Start menu shortcut, uninstall from Windows Settings, no administrator prompt | Same application as the ZIP; recommended download |
 | **Portable ZIP** | Extract, launch, select or drop a PDF, choose your printer | Implemented and locally tested with the .NET Desktop Runtime |
-| **Installed MSIX — experimental** | Adds a **DuplexPrint** virtual queue; print from another app to enter the same guided workflow. Manual PDF selection remains available. | Windows 11 24H2+; package/activation validated, installation and end-to-end capture still need supervised testing |
+| **Installed MSIX — experimental** | Adds a **DuplexPrint** virtual queue; print from another app to enter the same guided workflow. Manual PDF selection remains available. | Windows 11 24H2+; built in CI only, not attached to releases until it can be signed and tested |
 
 The installed edition uses a Windows-hosted, per-user print background task
 and an interactive desktop agent. There is no interactive LocalSystem service,
@@ -64,6 +65,19 @@ first pass starts. Printing is never started merely by opening a file.
   **.NET 10 Desktop Runtime x64**.
 
 No SumatraPDF installation or download is required. Only x64 is prepared.
+
+## Install with the setup
+
+1. Open [Releases](https://github.com/madarlevi/DuplexPrint/releases) and download
+   `DuplexPrint-v1.2.0-win-x64-setup.exe` (or a later version).
+2. Run it. It installs for the current user into
+   `%LOCALAPPDATA%\Programs\DuplexPrint`, so no administrator (UAC) prompt appears.
+   An administrator can choose an all-users install in the first dialog instead.
+3. Launch **DuplexPrint** from Start. Uninstall from **Settings → Apps**.
+
+While the setup is not code-signed, Windows SmartScreen may show
+"Windows protected your PC": choose **More info → Run anyway**. You can check the
+download against the matching `.sha256` file first.
 
 ## Install the portable edition
 
@@ -159,7 +173,7 @@ The settings window shows the active path:
 | Mode | Settings location |
 | --- | --- |
 | Portable ZIP | Next to `DuplexPrint.exe` |
-| Source/development build | `%LOCALAPPDATA%\DuplexPrint\settings.json` |
+| Setup / source build | `%LOCALAPPDATA%\DuplexPrint\settings.json` |
 | Installed MSIX | `%LOCALAPPDATA%\Packages\<package-family>\LocalState\settings.json` |
 
 The prior settings are retained as `settings.json.bak` when saving. Invalid,
@@ -259,21 +273,23 @@ The latter validates native activation/lifetime only, not OS-triggered printing.
 
 ```powershell
 ./scripts/Package.ps1 -Version 1.2.0
+./scripts/Package-Setup.ps1 -Version 1.2.0       # requires Inno Setup 6
 ./scripts/Package-Installed.ps1 -Version 1.2.0
 ```
 
 Both default to self-contained win-x64, without trimming/single-file extraction.
-ZIP/MSIX and SHA-256 files go under ignored `artifacts/packages/`.
+ZIP, setup EXE, MSIX and SHA-256 files go under ignored `artifacts/packages/`.
 `-FrameworkDependent` explicitly creates a smaller runtime-dependent build.
 The installed package is unsigned unless signing arguments are supplied.
 
 [The Windows workflow](.github/workflows/build.yml) runs restore, Debug/Release
-builds, nonprinting tests, portable packaging and unsigned experimental MSIX
-validation on branch pushes, pull requests and manual dispatch.
+builds, nonprinting tests, portable packaging, the Inno Setup installer and
+unsigned experimental MSIX validation on branch pushes, pull requests and manual dispatch.
 
 [The release workflow](.github/workflows/release.yml) runs the same checks when
 you **push a `vX.Y.Z` tag**, then automatically creates a GitHub **prerelease**
-with the packages and checksums. Optional signing uses repository secrets.
+with the ZIP, the setup EXE and their checksums. The setup is Authenticode-signed
+when the optional `CODE_SIGNING_*` repository secrets are set.
 A normal branch push does not publish a release. This review did not push tags,
 modify a remote repository or trigger a release.
 

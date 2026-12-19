@@ -1,6 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [ValidateSet('PdfWorker', 'CaptureTask', 'CaptureTests')][string]$Component = 'PdfWorker')
+param([Parameter(Mandatory = $true)][string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -18,9 +17,8 @@ $sdkVersion = Get-ChildItem -LiteralPath (Join-Path $sdk 'Include') -Directory |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if (!$toolset -or !$sdkVersion) { throw 'A current MSVC toolset and Windows SDK 10.0.19041.0 or later are required.' }
 $compiler = Join-Path $toolset.FullName 'bin/Hostx64/x64/cl.exe'
-$source = Join-Path $repo $(if ($Component -eq 'PdfWorker') { 'native/PdfWorker/main.cpp' } elseif ($Component -eq 'CaptureTask') { 'native/CaptureTask/main.cpp' } else { 'native/CaptureTask/tests.cpp' })
-if ($Component -ne 'PdfWorker' -and [version]$sdkVersion.Name -lt [version]'10.0.26100.0') { throw 'The installed edition requires Windows SDK 10.0.26100.0 or later.' }
-$binary = if ($Component -eq 'PdfWorker') { 'DuplexPrint.PdfWorker.exe' } elseif ($Component -eq 'CaptureTask') { 'DuplexPrint.Capture.dll' } else { 'DuplexPrint.CaptureTests.exe' }
+$source = Join-Path $repo 'native/PdfWorker/main.cpp'
+$binary = 'DuplexPrint.PdfWorker.exe'
 # Direct invocation, no generated shell command: spaces, Unicode, &, and % are literal paths.
 $compileArguments = @('/nologo', '/std:c++20', '/EHsc', '/MT', '/O2', '/W4', '/WX', '/utf-8',
     '/permissive-', '/guard:cf', '/sdl', '/DUNICODE', '/D_UNICODE', '/DNOMINMAX', '/DWIN32_LEAN_AND_MEAN', '/D_WIN32_WINNT=0x0A00',
@@ -28,15 +26,13 @@ $compileArguments = @('/nologo', '/std:c++20', '/EHsc', '/MT', '/O2', '/W4', '/W
 foreach ($include in @('ucrt', 'shared', 'um', 'winrt', 'cppwinrt')) {
     $compileArguments += @('/I', (Join-Path $sdkVersion.FullName $include))
 }
-if ($Component -eq 'CaptureTask') { $compileArguments += '/LD' }
-$compileArguments += @(("/Fo" + (Join-Path $OutputDirectory "$Component.obj")),
+$compileArguments += @(("/Fo" + (Join-Path $OutputDirectory "PdfWorker.obj")),
     ("/Fe" + (Join-Path $OutputDirectory $binary)), $source, '/link', 'windowsapp.lib',
     ("/LIBPATH:" + (Join-Path $toolset.FullName 'lib/x64')),
     ("/LIBPATH:" + (Join-Path $sdk "Lib/$($sdkVersion.Name)/um/x64")),
     ("/LIBPATH:" + (Join-Path $sdk "Lib/$($sdkVersion.Name)/ucrt/x64")),
     '/DYNAMICBASE', '/NXCOMPAT', '/CETCOMPAT', '/OPT:REF', '/OPT:ICF', '/INCREMENTAL:NO')
 $previousPath = $env:PATH
-if ($Component -eq 'CaptureTask') { $compileArguments += '/EXPORT:DllCanUnloadNow,PRIVATE' }
 try {
     # cl uses the matching linker from this toolset, not an unrelated link.exe on PATH.
     $env:PATH = (Split-Path -Parent $compiler) + [IO.Path]::PathSeparator + $previousPath

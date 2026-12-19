@@ -22,6 +22,11 @@ public partial class App : Application
     private bool installed;
     private EventWaitHandle? activationSignal;
     private RegisteredWaitHandle? activationWait;
+    private EventWaitHandle? exitSignal;
+    private RegisteredWaitHandle? exitWait;
+    private TrayIcon? tray;
+    private PrinterPipeServer? printerPipe;
+    private bool exiting;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -44,27 +49,34 @@ public partial class App : Application
         }
         try
         {
-            installed = AppPaths.PackageFamily is not null;
-            string instanceName = "Local\\DuplexPrint.Application." + (AppPaths.PackageFamily ?? "Portable");
+            installed = AppPaths.IsInstalledEdition;
+            // The setup and the portable ZIP run separately: only the installed copy owns the printer pipe.
+            string instanceName = "Local\\DuplexPrint.Application." + (installed ? "Installed" : "Portable");
+            bool exitRequest = e.Args.Contains("--exit");
             mutex = new Mutex(true, instanceName, out ownsMutex);
             if (!ownsMutex)
             {
-                try { using var signal = EventWaitHandle.OpenExisting(instanceName + ".Activate"); signal.Set(); }
-                catch (WaitHandleCannotBeOpenedException) { MessageBox.Show("A DuplexPrint éppen indul. Néhány másodperc múlva nyisd meg újra.", "DuplexPrint"); }
+                // A second start hands over to the running copy: --exit asks it to quit (used by the
+                // setup before updating or uninstalling), anything else brings its window forward.
+                try { using var signal = EventWaitHandle.OpenExisting(instanceName + (exitRequest ? ".Exit" : ".Activate")); signal.Set(); }
+                catch (WaitHandleCannotBeOpenedException) { if (!exitRequest) MessageBox.Show("A DuplexPrint éppen indul. Néhány másodperc múlva nyisd meg újra.", "DuplexPrint"); }
+                Shutdown();
+                return;
+            }
+            if (exitRequest)
+            {
                 Shutdown();
                 return;
             }
             var args = e.Args.ToList();
             background = args.Remove("--background");
-            bool captureActivation = args.Remove("--installed");
-            if (captureActivation && !installed) throw new InvalidOperationException("A --installed mód csak a telepített MSIX-csomagban használható.");
-            if (installed) background = true;
             bool register = args.Remove("--register-startup");
             bool unregister = args.Remove("--unregister-startup");
-            if (installed && (register || unregister)) throw new InvalidOperationException("A telepített kiadás igény szerint indul; nincs szükség külön automatikus indítási bejegyzésre.");
             int watchIndex = args.IndexOf("--watch");
             if (watchIndex >= 0)
             {
+                if (installed)
+                    throw new InvalidOperationException("A telepített kiadás a DuplexPrint nyomtató beérkezési mappáját figyeli; a --watch itt nem használható.");
                 if (watchIndex + 1 >= args.Count)
                     throw new ArgumentException("A --watch után add meg a figyelt mappa elérési útját.");
                 inbox = Path.GetFullPath(args[watchIndex + 1]);
@@ -72,26 +84,39 @@ public partial class App : Application
             }
             else
                 inbox = Path.Combine(AppPaths.DataDirectory, "Inbox");
-            if (installed && watchIndex >= 0) throw new InvalidOperationException("A telepített kiadás saját, védett felhasználói beérkezési mappát használ.");
             if (args.Count > 1 || args.Any(a => a.StartsWith("--", StringComparison.Ordinal)))
                 throw new ArgumentException("Használat: DuplexPrint.exe [dokumentum.pdf] [--watch mappa] [--background] [--register-startup | --unregister-startup]");
             if (register && unregister)
                 throw new ArgumentException("Egyszerre csak egy automatikus indítási beállítást adj meg.");
+            bool openWindow = !background || args.Count == 1;
+            // The installed copy is the printer's receiver: closing its window keeps it in the tray.
+            if (installed) background = true;
             StartWatcher();
             activationSignal = new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + ".Activate");
             activationWait = ThreadPool.RegisterWaitForSingleObject(activationSignal, (_, _) =>
             {
-                if (!shutdown.IsCancellationRequested) Dispatcher.InvokeAsync(() =>
-                {
-                    if (currentWindow is null) ShowWindow();
-                    else { currentWindow.WindowState = WindowState.Normal; currentWindow.Activate(); }
-                });
+                if (!shutdown.IsCancellationRequested) Dispatcher.InvokeAsync(OpenWindow);
             }, null, Timeout.Infinite, executeOnlyOnce: false);
+            exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + ".Exit");
+            exitWait = ThreadPool.RegisterWaitForSingleObject(exitSignal, (_, _) =>
+            {
+                if (!shutdown.IsCancellationRequested) Dispatcher.InvokeAsync(ExitFromTray);
+            }, null, Timeout.Infinite, executeOnlyOnce: false);
+            // A process that stays alive without a window always shows a tray icon.
+            if (background)
+                tray = new TrayIcon(installed, OpenWindow, ExitFromTray, IsStartupEnabled, SetStartup, OpenHistory);
             if (installed)
+            {
+                // Jobs that arrived while no window could take them (crash, sign-out) are offered again.
                 foreach (var file in Directory.EnumerateFiles(inbox, "*.pdf").OrderBy(File.GetCreationTimeUtc)) ObserveFile(file);
+                printerPipe = new PrinterPipeServer(AppPaths.PrinterPipeName, inbox,
+                    (message, warning) => Dispatcher.InvokeAsync(() => tray?.Notify(message, warning)));
+                printerPipe.Received += ObserveFile;
+                printerPipe.Start();
+            }
             if (register || unregister)
                 SetStartup(register);
-            if ((!captureActivation && !e.Args.Contains("--background")) || args.Count == 1)
+            if (openWindow)
             {
                 ShowWindow();
                 if (args.Count == 1)
@@ -105,20 +130,66 @@ public partial class App : Application
         }
     }
 
+    private void OpenWindow()
+    {
+        if (currentWindow is null) ShowWindow();
+        else { currentWindow.WindowState = WindowState.Normal; currentWindow.Activate(); }
+    }
+
+    private void ExitFromTray()
+    {
+        if (currentWindow is { } window)
+        {
+            if (window.HasJob && MessageBox.Show(window, "Egy nyomtatási feladat még nyitva van. Biztosan kilépsz a DuplexPrintből?",
+                    "DuplexPrint", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            exiting = true;
+            window.Close();
+            // The window refuses to close while a print pass is running.
+            if (currentWindow is not null) { exiting = false; return; }
+        }
+        Shutdown();
+    }
+
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    private const string RunValue = "VirtualDuplexPrinter";
+
+    private static bool IsStartupEnabled()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        if (key?.GetValue(RunValue) is null) return false;
+        // Settings > Apps > Startup and Task Manager switch an entry off here without deleting it.
+        using var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedKey);
+        return approved?.GetValue(RunValue) is not byte[] { Length: > 0 } state || (state[0] & 1) == 0;
+    }
+
+    private void OpenHistory()
+    {
+        string history = Path.Combine(AppPaths.DataDirectory, "History");
+        Directory.CreateDirectory(history);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{history}\"") { UseShellExecute = false });
+    }
+
     private void SetStartup(bool enabled)
     {
-        using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled)
         {
             var exe = Path.Combine(AppContext.BaseDirectory, "DuplexPrint.exe");
             if (!File.Exists(exe))
                 throw new FileNotFoundException("Az automatikus indításhoz a DuplexPrint.exe fájlt használd.", exe);
-            // A trailing backslash before a closing quote has special command-line meaning.
-            // Appending '.' keeps even a drive-root watch path unambiguous.
-            key.SetValue("VirtualDuplexPrinter", $"\"{exe}\" --background --watch \"{Path.Combine(inbox, ".")}\"");
+            // The installed copy always uses its own inbox. For a portable copy, a trailing backslash
+            // before a closing quote has special command-line meaning: appending '.' keeps even a
+            // drive-root watch path unambiguous.
+            key.SetValue(RunValue, installed ? $"\"{exe}\" --background"
+                : $"\"{exe}\" --background --watch \"{Path.Combine(inbox, ".")}\"");
+            // Switching it on here also undoes "Disabled" from Settings > Apps > Startup.
+            using var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedKey, writable: true);
+            approved?.DeleteValue(RunValue, throwOnMissingValue: false);
         }
         else
-            key.DeleteValue("VirtualDuplexPrinter", throwOnMissingValue: false);
+            key.DeleteValue(RunValue, throwOnMissingValue: false);
     }
 
     private void StartWatcher()
@@ -169,7 +240,7 @@ public partial class App : Application
     {
         currentWindow = new MainWindow();
         MainWindow = currentWindow;
-        currentWindow.SetInbox(inbox);
+        currentWindow.SetInbox(inbox, printer: installed);
         var window = currentWindow;
         currentWindow.Closed += (_, _) =>
         {
@@ -185,10 +256,14 @@ public partial class App : Application
                 pending.TryRemove(activeInboxFile, out _);
             }
             activeInboxFile = null;
+            if (exiting)
+                return;
             if (queue.Count > 0)
                 OpenNextJob();
             else if (!background)
                 Shutdown();
+            else
+                tray?.ShowStillRunningHint();
         };
         currentWindow.Show();
         currentWindow.Activate();
@@ -214,8 +289,12 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         shutdown.Cancel();
+        printerPipe?.Dispose();
+        tray?.Dispose();
         activationWait?.Unregister(null);
         activationSignal?.Dispose();
+        exitWait?.Unregister(null);
+        exitSignal?.Dispose();
         watcher?.Dispose();
         if (ownsMutex)
             mutex?.ReleaseMutex();

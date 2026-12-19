@@ -1,29 +1,23 @@
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
 
 namespace VirtualDuplexPrinter;
 
 internal static class AppPaths
 {
+    /// <summary>Name of the printer the setup creates (installer/setup-helper.ps1).</summary>
     public const string VirtualPrinterName = "DuplexPrint";
-    public static string? PackageFamily
-    {
-        get
-        {
-            uint length = 0;
-            if (GetCurrentPackageFamilyName(ref length, null) != 122) return null;
-            var value = new StringBuilder((int)length);
-            return GetCurrentPackageFamilyName(ref length, value) == 0 ? value.ToString() : null;
-        }
-    }
-    public static string DataDirectory => PackageFamily is { } family
-        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", family, "LocalState")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DuplexPrint");
+    /// <summary>The printer's Local Port is \\.\pipe\DuplexPrint; this process listens on it.</summary>
+    public const string PrinterPipeName = "DuplexPrint";
+
+    /// <summary>
+    /// The setup places an installed.mode marker beside the executable. It turns on the
+    /// tray agent, the printer pipe and the captured-job inbox (see docs/INSTALLED_EDITION.md).
+    /// </summary>
+    public static bool IsInstalledEdition => File.Exists(Path.Combine(AppContext.BaseDirectory, "installed.mode"));
+
+    public static string DataDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DuplexPrint");
     public static string SettingsFile => Path.Combine(File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.mode"))
         ? AppContext.BaseDirectory : DataDirectory, "settings.json");
     public static bool IsCapturePrinter(string name) => string.Equals(name, VirtualPrinterName, StringComparison.OrdinalIgnoreCase);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetCurrentPackageFamilyName(ref uint packageFamilyNameLength, StringBuilder? packageFamilyName);
 }

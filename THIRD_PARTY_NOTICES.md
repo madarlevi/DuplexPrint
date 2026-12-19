@@ -13,14 +13,12 @@ or relicensed, and Windows updates maintain it. No external PDF viewer is used.
 - https://learn.microsoft.com/en-us/uwp/api/windows.data.pdf
 - https://learn.microsoft.com/en-us/dotnet/api/system.drawing.printing.printdocument
 
-The experimental installed edition also calls Windows Print Support Virtual
-Printer, XPS-to-PDF conversion, package-local storage and FullTrustProcessLauncher
-APIs. These are Windows OS components, not third-party printer/PDF binaries
-distributed in this repository. CaptureTask is original MIT-licensed source;
-it uses the same SDK headers and static-runtime terms described below.
-
-- https://learn.microsoft.com/en-us/windows-hardware/drivers/devapps/print-support-app-v4-design-guide
-- https://learn.microsoft.com/en-us/windows-hardware/drivers/devapps/msix-manifest-specification-print-support-virtual-printer
+The setup edition creates a printer that uses the **Microsoft Print To PDF**
+driver and the Local Port monitor of the Windows print spooler. Both are
+Windows components; they are neither bundled nor relicensed. The installer is
+built with **Inno Setup** (https://jrsoftware.org/isinfo.php), whose license
+permits distributing installers made with it; no Inno Setup source is included
+beyond the generated setup program.
 
 ## C++/WinRT — MIT
 

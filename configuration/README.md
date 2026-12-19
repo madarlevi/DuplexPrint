@@ -4,8 +4,7 @@
 The settings window shows the exact active `settings.json` path.
 
 - Portable ZIP: next to `DuplexPrint.exe` (the `portable.mode` marker selects this).
-- Installed MSIX: `%LOCALAPPDATA%\Packages\<package-family>\LocalState\settings.json`.
-- Unpackaged development: `%LOCALAPPDATA%\DuplexPrint\settings.json`.
+- Setup and development builds: `%LOCALAPPDATA%\DuplexPrint\settings.json`.
 
 Use UTF-8. To edit manually, close the app, copy the example to the active path
 if needed, edit it, and restart. Alternatively use **JSON szerkesztése** and

@@ -6,8 +6,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Only for the notification-area icon (TrayIcon.cs); WPF stays the UI framework. -->
+    <UseWindowsForms>true</UseWindowsForms>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <Version>1.2.0</Version>
+    <Version>1.0.3</Version>
     <Description>Guided manual duplex PDF printing for Windows.</Description>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NativeWorkerDirectory>$(MSBuildProjectDirectory)\obj\native\$(Configuration)\win-x64</NativeWorkerDirectory>
@@ -15,6 +17,12 @@
 
   <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.2.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Keep WPF names unambiguous: WinForms types are referenced explicitly. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

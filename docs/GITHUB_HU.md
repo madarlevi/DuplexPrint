@@ -20,7 +20,7 @@ git ls-files
 ```
 
 Ellenőrizd a listát: ne legyen benne `artifacts`, `.vs`, `bin`, `obj`, privát
-`settings.json`, PDF-dokumentum, EXE/DLL/ZIP/MSIX vagy tanúsítvány/kulcs.
+`settings.json`, PDF-dokumentum, EXE/DLL/ZIP vagy tanúsítvány/kulcs.
 A `.github` mappát viszont töltsd fel, és a `packages.lock.json` fájlokat tartsd meg.
 A `printer-profiles-repo` külön repóhoz készült, itt szándékosan figyelmen kívül marad.
 
@@ -47,10 +47,8 @@ ne használj force push-t. Meglévő helyi Gitnél előbb `git status` és
 
 - A `.github/workflows/build.yml` branch pushra, pull requestre és kézi indításra
   restore-t, Debug/Release buildet, nyomtatás nélküli teszteket és csomagolást futtat.
-- A ZIP és az Inno Setup telepítő (`*-setup.exe`) önálló .NET runtime-mal készül.
-  A telepítő felhasználónként telepít, ezért nem kér rendszergazdai (UAC) jóváhagyást.
-  Az MSIX a virtuális nyomtató kísérleti, aláíratlan csomagja; csak CI-artifactként
-  készül, a Release-be nem kerül be. A csomagok SHA-256 fájlt kapnak.
+- A ZIP és az Inno Setup telepítő (`*-setup.exe`) önálló .NET runtime-mal készül,
+  aláíró kulcs nélkül. A csomagok SHA-256 fájlt kapnak.
 - A sikeres futás **Actions → futás → Artifacts → DuplexPrint-win-x64** alatt
   tölthető le. A branch push önmagában nem hoz létre Release-t.
 
@@ -65,8 +63,8 @@ Előbb várd meg a zöld buildet, nézd át a csomagot, és végezd el a dokumen
 kézi nyomtatópróbát. Ha kiadást szeretnél létrehozni:
 
 ```powershell
-git tag -a v1.2.0 -m "DuplexPrint 1.2.0"
-git push origin v1.2.0
+git tag -a v1.0.3 -m "DuplexPrint 1.0.3"
+git push origin v1.0.3
 ```
 
 **A tag push publikálási művelet:** elindítja a `release.yml` workflow-t.
@@ -75,18 +73,18 @@ hoz létre a ZIP, a setup EXE és a SHA-256 fájlok feltöltésével. Tagformát
 ne mozgass; javításhoz új verziót használj. Az alapverziót a `.csproj`-ban,
 szkriptekben, build workflow-ban és példákban is frissítsd.
 
-A prerelease jelölés szándékos: a valódi HP papírút és az MSIX virtuális
-nyomtató teljes folyamata még kézi ellenőrzést igényel. Ezek után a GitHub
-Release szerkesztésével lehet stabilnak jelölni. A workflow nem futott le az
-előkészítés részeként.
+A prerelease jelölés szándékos: a valódi HP papírút valódi nyomtatón még kézi
+ellenőrzést igényel. Ezek után a GitHub Release szerkesztésével lehet stabilnak
+jelölni.
 
-## A telepítő aláírása (opcionális)
+## A telepítő EXE Authenticode-aláírása (opcionális)
 
 Aláírás nélkül is telepíthető: a Windows SmartScreen ilyenkor „A Windows
 megvédte a számítógépet” üzenetet mutathat, ahol **További információ →
 Futtatás mindenképp** a teendő. Ez az üzenet csak érvényes kódaláíró
 tanúsítvánnyal (és idővel gyűlő „hírnévvel”) tűnik el. A tanúsítvány beszerzése
-a te döntésed; nem hoztam létre és nem telepítettem tanúsítványt.
+a te döntésed. Önaláírt tanúsítvány erre nem alkalmas: a SmartScreen csak
+elismert hitelesítőtől kapott tanúsítványt fogad el.
 
 A repo **Settings → Secrets and variables → Actions** felületén:
 

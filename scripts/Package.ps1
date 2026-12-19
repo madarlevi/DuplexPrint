@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$')]
-    [string]$Version = '1.2.0',
+    [string]$Version = '1.0.3',
     [string]$OutputDirectory = '',
     [switch]$FrameworkDependent,
     [switch]$NoPortableMarker,

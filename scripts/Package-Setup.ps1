@@ -1,11 +1,14 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.2.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.3',
     [string]$OutputDirectory = '',
     [switch]$FrameworkDependent,
     [string[]]$MSBuildArguments = @(),
     [string]$InnoSetupCompiler = ''
 )
+# Builds the Windows installer: the published app, the installed.mode marker and
+# installer/setup-helper.ps1, which creates the "DuplexPrint" printer during setup.
+# See docs/INSTALLED_EDITION.md for what the installer changes on a computer.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -26,11 +29,15 @@ if (!$InnoSetupCompiler) { throw 'Inno Setup 6 is required (winget install JRSof
 
 # Reuse the validated publish pipeline. No portable.mode marker: the installed
 # app keeps settings in %LOCALAPPDATA%\DuplexPrint, not in its program folder.
+# DuplexPrint.iss adds installed.mode and setup-helper.ps1 from installer/.
 $published = @(& (Join-Path $PSScriptRoot 'Package.ps1') -Version $Version -NoPortableMarker -FrameworkDependent:$FrameworkDependent `
     -MSBuildArguments $MSBuildArguments -OutputDirectory (Join-Path $repo 'artifacts/setup-publish')) |
     Where-Object { $_ -is [pscustomobject] -and $_.PSObject.Properties['Root'] } | Select-Object -Last 1
 if (!$published) { throw 'The application publish did not return a staging directory.' }
 if (Test-Path -LiteralPath (Join-Path $published.Root 'portable.mode')) { throw 'Setup payload must not contain portable.mode.' }
+foreach ($file in @('installed.mode', 'setup-helper.ps1')) {
+    if (!(Test-Path -LiteralPath (Join-Path $repo "installer/$file"))) { throw "Missing installer/$file." }
+}
 
 $suffix = if ($FrameworkDependent) { '-framework-dependent' } else { '' }
 $name = "DuplexPrint-v$Version-win-x64$suffix-setup"

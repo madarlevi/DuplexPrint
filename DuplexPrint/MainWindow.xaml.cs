@@ -53,13 +53,13 @@ public partial class MainWindow : Window
         Closed += (_, _) => job?.Dispose();
     }
 
-    public void SetInbox(string path)
+    public void SetInbox(string path, bool printer = false)
     {
         string relative = Path.GetRelativePath(AppContext.BaseDirectory, path);
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string displayPath = path.StartsWith(local + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
             ? "%LOCALAPPDATA%" + path[local.Length..] : path;
-        txtInbox.Text = "Figyelt mappa: " + (relative.StartsWith("..", StringComparison.Ordinal) ? displayPath : ".\\" + relative);
+        txtInbox.Text = (printer ? "Bármely programból nyomtathatsz a „DuplexPrint” nyomtatóra · beérkező mappa: " : "Figyelt mappa: ") + (relative.StartsWith("..", StringComparison.Ordinal) ? displayPath : ".\\" + relative);
         txtInbox.ToolTip = path;
     }
 

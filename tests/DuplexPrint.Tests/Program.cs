@@ -33,6 +33,7 @@ internal static class Program
         {
             ProfileWorkflowTests.Run(Root, Check);
             NativePrintingTests.Run(Root, Check);
+            PrinterPipeTests.Run(Root, Check);
             for (int pages = 1; pages <= 9; pages++)
                 foreach (bool reverse in new[] { false, true })
                 {

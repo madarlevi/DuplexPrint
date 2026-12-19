@@ -16,28 +16,28 @@ It includes its PDF-processing components and uses the Windows PDF renderer:
 
 ## Two editions
 
-| Edition | Use | Availability |
+| Edition | What you get | Status |
 | --- | --- | --- |
-| **Setup (Inno Setup)** | Per-user installer: Start menu shortcut, uninstall from Windows Settings, no administrator prompt | Same application as the ZIP; recommended download |
-| **Portable ZIP** | Extract, launch, select or drop a PDF, choose your printer | Implemented and locally tested with the .NET Desktop Runtime |
-| **Installed MSIX — experimental** | Adds a **DuplexPrint** virtual queue; print from another app to enter the same guided workflow. Manual PDF selection remains available. | Windows 11 24H2+; built in CI only, not attached to releases until it can be signed and tested |
+| **Setup** — `DuplexPrint-vX.Y.Z-win-x64-setup.exe` | A **DuplexPrint** printer in every program's Print dialog, a tray icon that receives those jobs, start with Windows, Start menu entry, uninstall from Settings → Apps | Install, printing into DuplexPrint, restart, update and uninstall tested ([results](docs/INSTALLED_EDITION.md#test-results)) |
+| **Portable ZIP** — `DuplexPrint-vX.Y.Z-win-x64.zip` | Extract and run; open or drop a PDF | Tested |
 
-The installed edition uses a Windows-hosted, per-user print background task
-and an interactive desktop agent. There is no interactive LocalSystem service,
-third-party driver installer, or system-wide PDF application dependency.
+Both editions run the same application. Choosing a PDF manually works in both.
 
-**Release status:** local builds, regression tests and framework-dependent
-packages are validated. A network-enabled self-contained CI publish, MSIX
-publisher signing, real virtual-queue activation/conversion and physical
-printer tests remain release checks. See [validation details](docs/REVIEW.md).
+The setup installs no driver, service or certificate of its own. The printer uses
+the **Microsoft Print To PDF** driver that comes with Windows; its port is a named
+pipe that DuplexPrint listens on. [How it works](docs/INSTALLED_EDITION.md).
+
+**Release status:** builds, regression tests and the installer are validated.
+Physical printer tests remain release checks. See [validation details](docs/REVIEW.md).
 A successful build is not proof of perfect physical paper handling.
 
 ## Features
 
 - Square-edged WPF interface with distinct document, reload and completion steps.
-- Open or drop one PDF, or receive queued PDFs from a watched folder.
+- Print from any program to the **DuplexPrint** printer (setup edition), open or
+  drop one PDF, or receive queued PDFs from a watched folder.
 - Choose a Windows printer and refresh the list. The app excludes its own
-  capture queue to prevent recursive jobs.
+  DuplexPrint printer to prevent recursive jobs.
 - Preserve the original HP LaserJet 4250tn workflow: odd pages ascending,
   then even pages ascending, with an explicit click before **each** batch.
 - Handle single-page files and pad an unpaired last front with a blank back.
@@ -55,10 +55,11 @@ first pass starts. Printing is never started merely by opening a file.
 
 ## Requirements
 
-- **Portable:** Windows 11 x64, or a Windows 10 LTSC/Enterprise version
+- Windows 11 x64, or Windows 10 x64 version 1809 or later
   [supported by .NET 10](https://learn.microsoft.com/en-us/dotnet/core/install/windows#supported-versions).
-- **Installed virtual printer:** Windows 11 **24H2 / build 26100 or later**, with
-  current Windows updates and a trusted, signed MSIX.
+- **Setup:** an administrator account (one UAC prompt during installation) and the
+  Windows feature *Microsoft Print to PDF*, which is on by default (the setup
+  switches it on if needed).
 - Your physical printer and its working Windows driver.
 - The default release publish is **self-contained**, including .NET.
   A filename containing `framework-dependent` instead requires the
@@ -69,26 +70,44 @@ No SumatraPDF installation or download is required. Only x64 is prepared.
 ## Install with the setup
 
 1. Open [Releases](https://github.com/madarlevi/DuplexPrint/releases) and download
-   `DuplexPrint-v1.2.0-win-x64-setup.exe` (or a later version).
-2. Run it. It installs for the current user into
-   `%LOCALAPPDATA%\Programs\DuplexPrint`, so no administrator (UAC) prompt appears.
-   An administrator can choose an all-users install in the first dialog instead.
-3. Launch **DuplexPrint** from Start. Uninstall from **Settings → Apps**.
+   `DuplexPrint-v1.0.3-win-x64-setup.exe` (or a later version).
+2. Run it. While the setup is not code-signed, SmartScreen may show
+   "Windows protected your PC": choose **More info → Run anyway**. You can first
+   compare the download with the matching `.sha256` file.
+3. Approve the Windows administrator (UAC) prompt once: adding a printer is a
+   change for the whole computer.
+4. Keep **Indítás a Windows-szal** ticked if DuplexPrint should wait for print jobs
+   from sign-in on. Finish the wizard; the DuplexPrint icon appears in the tray.
 
-While the setup is not code-signed, Windows SmartScreen may show
-"Windows protected your PC": choose **More info → Run anyway**. You can check the
-download against the matching `.sha256` file first.
+**What the setup changes on your computer, exactly:**
+
+| Change | Where | Removed by uninstall |
+| --- | --- | --- |
+| Application files | `C:\Program Files\DuplexPrint` | Yes |
+| Printer **DuplexPrint** (Windows' *Microsoft Print To PDF* driver) and its port `\\.\pipe\DuplexPrint` | Settings → Bluetooth & devices → Printers & scanners | Yes, with jobs still waiting in it |
+| DuplexPrint starts at sign-in, in the tray, for the user who ran the setup | `HKCU\…\CurrentVersion\Run`, value `VirtualDuplexPrinter`; switch it with the tray menu or Settings → Apps → Startup | Yes |
+| Start menu shortcut (desktop shortcut if ticked), uninstall entry | Start menu, Settings → Apps | Yes |
+| Your settings, received and handled documents | `%LOCALAPPDATA%\DuplexPrint` (created when used) | **No**: delete the folder yourself |
+
+Only if *Microsoft Print to PDF* was switched off in Windows Features does the setup
+switch it on. Every step, with the install log and the exact uninstall order, is in
+[the setup documentation](docs/INSTALLED_EDITION.md#what-the-setup-changes-exactly).
+
+**Update or repair:** run the newer (or the same) setup; it asks DuplexPrint to
+exit, keeps the printer, settings and documents. **Uninstall:** Settings → Apps →
+Installed apps → **DuplexPrint** → Uninstall. The 1.0.2 setup installed a plain
+per-user copy; the new setup removes it automatically.
 
 ## Install the portable edition
 
 1. Open [Releases](https://github.com/madarlevi/DuplexPrint/releases) when a build
-   is available and download `DuplexPrint-v1.2.0-win-x64.zip` (or a later version).
+   is available and download `DuplexPrint-v1.0.3-win-x64.zip` (or a later version).
 2. Right-click the ZIP → **Extract All** into a writable folder.
 3. Launch **DuplexPrint.exe**. Keep all extracted files together.
 4. Select the physical printer and PDF; follow the two printing steps.
 
 ```text
-DuplexPrint-v1.2.0-win-x64/
+DuplexPrint-v1.0.3-win-x64/
   DuplexPrint.exe
   DuplexPrint.PdfWorker.exe
   DuplexPrint.dll
@@ -112,29 +131,28 @@ DuplexPrint-v1.2.0-win-x64/
 The `portable.mode` marker stores settings beside the app. Do not run directly
 inside the ZIP or move individual executable files out of the extracted folder.
 
-## Installed edition: virtual printer
+## Setup edition: print from any program
 
-The experimental MSIX declares a **DuplexPrint** print queue using Microsoft's
-Print Support Virtual Printer API. Windows delivers OpenXPS data to the
-packaged background task. Windows converts it to PDF with its print ticket, saves it atomically
-to the current user's package inbox, and handed to the WPF app. A captured job
-still waits for your approval before sending pages to the physical printer.
+1. In any program choose **Print** and the printer **DuplexPrint**. Choose paper
+   size and pages there, as usual. Print.
+2. Windows turns the job into a PDF and hands it to DuplexPrint; its window opens
+   with the document, named after it.
+3. Choose your physical printer and follow the steps below. Nothing reaches paper
+   before you click.
 
-For a **trusted signed** package, open the MSIX, choose **Install**, and launch
-DuplexPrint from Start. Then select **DuplexPrint** in another application's
-Print dialog. Choose the physical HP printer inside DuplexPrint.
-Use one copy in the source application's Print dialog; copy/collation behavior
-in this experimental capture path still requires validation.
+DuplexPrint runs in the notification area (tray). Left-click the icon to open the
+window; right-click for **DuplexPrint megnyitása**, **Indítás a Windows-szal**
+(tick to switch), **Fogadott dokumentumok mappája** and **Kilépés**. Closing the
+window keeps it running; a notification says so once.
 
-A package named `*-unsigned.msix` is a **development artifact**, not a ready-to-run
-public installer. Windows requires valid, trusted package signing. No script
-automatically changes certificate trust, enables test signing or installs a queue.
-See [installed edition and signing](docs/INSTALLED_EDITION.md) for requirements,
-package layout, recovery and the remaining end-to-end test checklist.
+If DuplexPrint is not running when you print, the job waits in the DuplexPrint
+print queue (status *Error*) and arrives when DuplexPrint starts. After a document
+is closed it moves to `%LOCALAPPDATA%\DuplexPrint\History\Submitted` (printed) or
+`…\Cancelled`; these are not deleted automatically.
 
-The installed agent stays available after its window closes. Launching the app
-again brings back its window. Capture activates it on demand; no boot-time
-service installation is required. Use Task Manager to end it if necessary.
+DuplexPrint only accepts PDFs that the Windows print spooler writes for the
+signed-in user; details and limits (several users, default printer) are in the
+[setup documentation](docs/INSTALLED_EDITION.md).
 
 ## Print a document
 
@@ -173,8 +191,7 @@ The settings window shows the active path:
 | Mode | Settings location |
 | --- | --- |
 | Portable ZIP | Next to `DuplexPrint.exe` |
-| Setup / source build | `%LOCALAPPDATA%\DuplexPrint\settings.json` |
-| Installed MSIX | `%LOCALAPPDATA%\Packages\<package-family>\LocalState\settings.json` |
+| Setup, source/development build | `%LOCALAPPDATA%\DuplexPrint\settings.json` |
 
 The prior settings are retained as `settings.json.bak` when saving. Invalid,
 unsupported or oversized JSON loads safe defaults and shows a warning, without
@@ -216,29 +233,29 @@ New/renamed PDFs are queued, with one document presented at a time:
 .\DuplexPrint.exe --background --watch "C:\My Documents\PDF inbox"
 ```
 
-Portable watched folders do not reprint existing files on startup. The installed
-capture inbox does recover pending PDFs on startup; after closing a captured job,
-its input PDF moves to `LocalState\History\Submitted` or `Cancelled` and is not
-automatically offered again. Captured PDFs remain on disk until you delete them;
-manual source PDFs are never moved. A crash can leave a pending job, which still
-requires confirmation after recovery.
+Portable watched folders do not reprint existing files on startup. The setup
+edition's inbox (where the DuplexPrint printer delivers) does offer pending PDFs
+again on startup; after closing a received job, its PDF moves to
+`%LOCALAPPDATA%\DuplexPrint\History\Submitted` or `Cancelled` and is not offered
+again. Manual source PDFs are never moved. A crash can leave a pending job, which
+still requires confirmation after recovery.
 
-Optional startup registration is for **unpackaged** use only:
+Optional startup registration (the setup does this for you):
 
 ```powershell
 .\DuplexPrint.exe --register-startup --background
 .\DuplexPrint.exe --unregister-startup
 ```
 
-These change only the current user's `VirtualDuplexPrinter` Run entry.
-Unregister before moving the portable folder. The installed edition activates
-on demand and does not use this registration.
+These change only the current user's `VirtualDuplexPrinter` Run entry; with
+`--background` the tray icon's menu can switch it too. Unregister before moving
+the portable folder.
 
 ## Build and test
 
 On Windows x64 install the **.NET 10 SDK**, MSVC x64 C++ tools (Visual Studio
 Desktop development with C++, or equivalent Build Tools) and Windows SDK
-**10.0.19041.0+**. Installed-edition builds need SDK **10.0.26100.0+**.
+**10.0.19041.0+**. The setup additionally needs **Inno Setup 6**.
 
 ```powershell
 dotnet restore DuplexPrint.slnx --locked-mode
@@ -261,40 +278,32 @@ for missing/changed legal files. Its fixtures are synthetic, not restored runtim
 **No real print jobs are submitted.** Workflow-transition tests use an injected
 submission function; renderer tests use the real OS PDF engine.
 
-```powershell
-./scripts/Build-PdfWorker.ps1 -Component CaptureTask -OutputDirectory ./artifacts/capture-tests
-./scripts/Build-PdfWorker.ps1 -Component CaptureTests -OutputDirectory ./artifacts/capture-tests
-./artifacts/capture-tests/DuplexPrint.CaptureTests.exe "$PWD/artifacts/capture-tests/DuplexPrint.Capture.dll"
-```
-
-The latter validates native activation/lifetime only, not OS-triggered printing.
+The pipe receiver tests use a private pipe name and an injected writer check;
+they never touch the spooler.
 
 ## Build packages and GitHub Releases
 
 ```powershell
-./scripts/Package.ps1 -Version 1.2.0
-./scripts/Package-Setup.ps1 -Version 1.2.0       # requires Inno Setup 6
-./scripts/Package-Installed.ps1 -Version 1.2.0
+./scripts/Package.ps1 -Version 1.0.3          # portable ZIP
+./scripts/Package-Setup.ps1 -Version 1.0.3    # setup EXE, needs Inno Setup 6
 ```
 
 Both default to self-contained win-x64, without trimming/single-file extraction.
-ZIP, setup EXE, MSIX and SHA-256 files go under ignored `artifacts/packages/`.
-`-FrameworkDependent` explicitly creates a smaller runtime-dependent build.
-The installed package is unsigned unless signing arguments are supplied.
+ZIP, setup EXE and SHA-256 files go under ignored `artifacts/packages/`.
+`Package-Setup.ps1` publishes the app without `portable.mode` and compiles
+`installer/DuplexPrint.iss`. No signing key is needed.
 
 [The Windows workflow](.github/workflows/build.yml) runs restore, Debug/Release
-builds, nonprinting tests, portable packaging, the Inno Setup installer and
-unsigned experimental MSIX validation on branch pushes, pull requests and manual dispatch.
+builds, nonprinting tests, the portable ZIP and the setup on branch pushes, pull
+requests and manual dispatch.
 
 [The release workflow](.github/workflows/release.yml) runs the same checks when
-you **push a `vX.Y.Z` tag**, then automatically creates a GitHub **prerelease**
-with the ZIP, the setup EXE and their checksums. The setup is Authenticode-signed
-when the optional `CODE_SIGNING_*` repository secrets are set.
-A normal branch push does not publish a release. This review did not push tags,
-modify a remote repository or trigger a release.
+you **push a `vX.Y.Z` tag**, then creates a GitHub **prerelease** with the ZIP,
+the setup EXE and their checksums. The setup EXE is additionally
+Authenticode-signed when the optional `CODE_SIGNING_*` secrets are set.
+A normal branch push does not publish a release.
 
-Read [GitHub setup — Hungarian guide](docs/GITHUB_HU.md) for uploading to
-`madarlevi/DuplexPrint`, certificate configuration and releasing a tag.
+Read [GitHub setup — Hungarian guide](docs/GITHUB_HU.md) for secrets and releasing a tag.
 
 ## Troubleshooting
 
@@ -305,13 +314,18 @@ Read [GitHub setup — Hungarian guide](docs/GITHUB_HU.md) for uploading to
 | Wrong pairing or upside-down backs | Use the correct tray profile; test four numbered pages and adjust order/180° back rotation. |
 | Invalid settings | Fix the JSON or explicitly save defaults in settings; the original file is preserved as a backup. |
 | PDF cannot be prepared | Wait for copying to finish. Password-required documents and print restrictions are not bypassed. |
-| MSIX will not install | Check Windows 11 24H2+, package signature/trust and publisher identity. An unsigned artifact is not a public installer. |
-| Captured job has no window | Open DuplexPrint from Start; inspect package `LocalState\Inbox` and `capture-error.txt`. |
+| Setup says DuplexPrint is still running | Finish or close the open job, right-click the tray icon → **Kilépés**, run the setup again. |
+| Setup could not create the printer | Read `C:\Program Files\DuplexPrint\setup.log`. Switch on *Microsoft Print to PDF* in Windows Features (`optionalfeatures.exe`), or rename a foreign printer called DuplexPrint, then run the setup again. |
+| Printing to DuplexPrint does nothing | Is the tray icon there? Start DuplexPrint from the Start menu: waiting jobs arrive within seconds. |
+| Job shows *Error* in the DuplexPrint queue | DuplexPrint was not running; start it, or cancel the job in the queue. |
+| Warning "a fogadócsatornát egy másik program használja" | Another signed-in user's DuplexPrint receives the printer's jobs; see [several users](docs/INSTALLED_EDITION.md#several-users-on-one-computer). |
+| Warning "A kapott adat nem teljes PDF" | The DuplexPrint printer was changed to another driver; run the setup again (repair). |
+| DuplexPrint became the default printer | Windows' "Let Windows manage my default printer" setting; turn it off or set your physical printer as default. |
 | Timeout or cancelled operation | Inspect the Windows queue and printed sheets before retrying. |
 | Runtime missing | Use a self-contained release, or install .NET 10 Desktop Runtime x64 for a framework-dependent package. |
 
-Forced process termination can leave owned `DuplexPrint-*` temporary folders or
-capture `.partial` files. Remove only stale files after all associated processes
+Forced process termination can leave owned `DuplexPrint-*` temporary folders;
+DuplexPrint deletes its own interrupted `Inbox\.*.partial` files at the next start. Remove only stale files after all associated processes
 have stopped. Document contents are not uploaded; no telemetry, automatic PDF
 downloads, shell printing or default-viewer fallback is implemented.
 
@@ -325,5 +339,5 @@ before upgrading. Windows PDF/print components are OS APIs, not redistributed
 third-party PDF binaries. MSVC/toolchain redistribution terms remain applicable.
 
 See the [PDF architecture review](docs/PRINTING_ARCHITECTURE.md),
-[installed architecture](docs/INSTALLED_EDITION.md) and
+[setup edition](docs/INSTALLED_EDITION.md) and
 [validation record](docs/REVIEW.md).

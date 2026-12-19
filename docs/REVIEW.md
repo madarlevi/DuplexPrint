@@ -1,5 +1,13 @@
 # Review and validation — 2026-10-26
 
+> **Update 2026-12-19:** the experimental MSIX installed edition described below
+> (Print Support virtual printer, native CaptureTask, package inbox) was removed.
+> Windows never delivered print data to it, on a real PC nor in Windows Sandbox,
+> and a third-party reference app behaved the same. It was replaced by a printer
+> on the built-in Microsoft Print To PDF driver with a named-pipe port, received by
+> the tray agent; see [INSTALLED_EDITION.md](INSTALLED_EDITION.md) for the design
+> and its test results. The rest of this record is kept as written.
+
 ## Scope and audit
 
 Reviewed the WPF C#/XAML, original first-version instructions, project/solution,

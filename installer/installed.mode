@@ -1,0 +1,2 @@
+Installed by the DuplexPrint setup. This marker makes DuplexPrint.exe run as the tray agent
+that receives jobs printed to the "DuplexPrint" printer (see docs/INSTALLED_EDITION.md).

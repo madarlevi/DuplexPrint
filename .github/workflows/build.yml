@@ -58,7 +58,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Capture activation tests failed.' }
       - name: Publish and validate self-contained Windows x64 ZIP
         run: ./scripts/Package.ps1 -Version $env:PACKAGE_VERSION
-      - name: Build experimental installed edition (unsigned MSIX)
+      - name: Ensure Inno Setup 6 is available
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+          }
+      - name: Build per-user Windows installer (Inno Setup)
+        run: ./scripts/Package-Setup.ps1 -Version $env:PACKAGE_VERSION
+      - name: Build experimental installed edition (unsigned MSIX, CI artifact only)
         run: ./scripts/Package-Installed.ps1 -Version $env:PACKAGE_VERSION -Publisher $env:MSIX_PUBLISHER
       - name: Upload validated packages and checksums
         uses: actions/upload-artifact@v4
@@ -66,6 +75,7 @@ jobs:
           name: DuplexPrint-win-x64
           path: |
             artifacts/packages/*.zip
+            artifacts/packages/*-setup.exe
             artifacts/packages/*.sha256
             artifacts/packages/*.msix
           if-no-files-found: error

@@ -47,8 +47,10 @@ ne használj force push-t. Meglévő helyi Gitnél előbb `git status` és
 
 - A `.github/workflows/build.yml` branch pushra, pull requestre és kézi indításra
   restore-t, Debug/Release buildet, nyomtatás nélküli teszteket és csomagolást futtat.
-- A ZIP önálló .NET runtime-mal készül. Az MSIX a virtuális nyomtató kísérleti,
-  alapból aláíratlan telepítője. A csomagok SHA-256 fájlt kapnak.
+- A ZIP és az Inno Setup telepítő (`*-setup.exe`) önálló .NET runtime-mal készül.
+  A telepítő felhasználónként telepít, ezért nem kér rendszergazdai (UAC) jóváhagyást.
+  Az MSIX a virtuális nyomtató kísérleti, aláíratlan csomagja; csak CI-artifactként
+  készül, a Release-be nem kerül be. A csomagok SHA-256 fájlt kapnak.
 - A sikeres futás **Actions → futás → Artifacts → DuplexPrint-win-x64** alatt
   tölthető le. A branch push önmagában nem hoz létre Release-t.
 
@@ -69,7 +71,7 @@ git push origin v1.2.0
 
 **A tag push publikálási művelet:** elindítja a `release.yml` workflow-t.
 Ez újra lefuttatja az ellenőrzéseket, majd automatikusan **GitHub prerelease-t**
-hoz létre a ZIP/MSIX/SHA-256 fájlokkal. Tagformátum: `vX.Y.Z`. Már kiadott taget
+hoz létre a ZIP, a setup EXE és a SHA-256 fájlok feltöltésével. Tagformátum: `vX.Y.Z`. Már kiadott taget
 ne mozgass; javításhoz új verziót használj. Az alapverziót a `.csproj`-ban,
 szkriptekben, build workflow-ban és példákban is frissítsd.
 
@@ -78,27 +80,26 @@ nyomtató teljes folyamata még kézi ellenőrzést igényel. Ezek után a GitHu
 Release szerkesztésével lehet stabilnak jelölni. A workflow nem futott le az
 előkészítés részeként.
 
-## Aláírt MSIX beállítása
+## A telepítő aláírása (opcionális)
 
-Az `unsigned.msix` nem kész, általánosan telepíthető végfelhasználói telepítő.
-Ehhez Windows által megbízhatónak tekintett csomagaláírás kell. Az aláírási
-megoldás és tanúsítvány beszerzése a te döntésed; nem hoztam létre és nem
-telepítettem tanúsítványt.
+Aláírás nélkül is telepíthető: a Windows SmartScreen ilyenkor „A Windows
+megvédte a számítógépet” üzenetet mutathat, ahol **További információ →
+Futtatás mindenképp** a teendő. Ez az üzenet csak érvényes kódaláíró
+tanúsítvánnyal (és idővel gyűlő „hírnévvel”) tűnik el. A tanúsítvány beszerzése
+a te döntésed; nem hoztam létre és nem telepítettem tanúsítványt.
 
 A repo **Settings → Secrets and variables → Actions** felületén:
 
 | Típus | Név | Tartalom |
 | --- | --- | --- |
-| Variable | `MSIX_PUBLISHER` | Az aláíró tanúsítvány teljes, pontos Subject értéke; alapból `CN=madarlevi` |
-| Secret | `MSIX_CERTIFICATE_BASE64` | A PFX fájl Base64 kódolt tartalma |
-| Secret | `MSIX_CERTIFICATE_PASSWORD` | A PFX jelszava |
-| Variable, opcionális | `MSIX_TIMESTAMP_URL` | A tanúsítványszolgáltató időbélyegző URL-je |
+| Secret | `CODE_SIGNING_CERTIFICATE_BASE64` | A kódaláíró PFX fájl Base64 kódolt tartalma |
+| Secret | `CODE_SIGNING_CERTIFICATE_PASSWORD` | A PFX jelszava |
+| Variable, opcionális | `CODE_SIGNING_TIMESTAMP_URL` | Időbélyegző URL; alapból `http://timestamp.digicert.com` |
 
-Ezeket csak a jogosult saját repódban add meg. PFX-et és privát kulcsot ne
-commitolj. A release job a futtató ideiglenes mappájában írja ki a tanúsítványt,
-aláír, ellenőriz, majd törli az ideiglenes fájlt. A tanúsítvány tárgya és a
-manifest Publisher eltérése hibát okoz; a hibás kiadás nem lesz publikálva.
-Titkok nélkül az MSIX egyértelműen `unsigned` néven kerül a prerelease-be.
+PFX-et és privát kulcsot ne commitolj. A release job a futtató ideiglenes
+mappájában írja ki a tanúsítványt, aláírja és ellenőrzi a setup EXE-t, frissíti
+a SHA-256 fájlt, majd törli az ideiglenes fájlt. Titkok nélkül a setup
+aláíratlanul kerül a prerelease-be.
 
 ## Külön profilrepo
 

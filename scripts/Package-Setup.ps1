@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.3',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.1.0',
     [string]$OutputDirectory = '',
     [switch]$FrameworkDependent,
     [string[]]$MSBuildArguments = @(),
-    [string]$InnoSetupCompiler = ''
+    [string]$InnoSetupCompiler = '',
+    [string]$CatalogFile = ''
 )
 # Builds the Windows installer: the published app, the installed.mode marker and
 # installer/setup-helper.ps1, which creates the "DuplexPrint" printer during setup.
@@ -30,7 +31,7 @@ if (!$InnoSetupCompiler) { throw 'Inno Setup 6 is required (winget install JRSof
 # Reuse the validated publish pipeline. No portable.mode marker: the installed
 # app keeps settings in %LOCALAPPDATA%\DuplexPrint, not in its program folder.
 # DuplexPrint.iss adds installed.mode and setup-helper.ps1 from installer/.
-$published = @(& (Join-Path $PSScriptRoot 'Package.ps1') -Version $Version -NoPortableMarker -FrameworkDependent:$FrameworkDependent `
+$published = @(& (Join-Path $PSScriptRoot 'Package.ps1') -Version $Version -NoPortableMarker -FrameworkDependent:$FrameworkDependent -CatalogFile $CatalogFile `
     -MSBuildArguments $MSBuildArguments -OutputDirectory (Join-Path $repo 'artifacts/setup-publish')) |
     Where-Object { $_ -is [pscustomobject] -and $_.PSObject.Properties['Root'] } | Select-Object -Last 1
 if (!$published) { throw 'The application publish did not return a staging directory.' }

@@ -33,7 +33,13 @@
             <Grid Margin="32,27,32,22">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <DockPanel Margin="0,0,0,24">
-                    <Button x:Name="btnSettings" DockPanel.Dock="Right" Content="Beállítások" Click="BtnSettings_Click" VerticalAlignment="Top"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button x:Name="btnSetup" Content="Nyomtató beállítása" Click="BtnSetup_Click" Margin="0,0,8,0"
+                                ToolTip="Kétlapos teszt: megmutatja, hogyan tedd vissza a papírt ennél a nyomtatónál."/>
+                        <Button x:Name="btnProfiles" Content="Profilok" Click="BtnProfiles_Click" Margin="0,0,8,0"
+                                ToolTip="Közösségi nyomtatóprofilok böngészése, saját profilok kezelése és beküldése."/>
+                        <Button x:Name="btnSettings" Content="Beállítások" Click="BtnSettings_Click"/>
+                    </StackPanel>
                     <StackPanel>
                         <TextBlock Text="PAPÍRBÓL TÖBBET KIHOZNI" Style="{StaticResource Label}"/>
                         <TextBlock x:Name="txtTitle" Text="Nyomtass két oldalra." FontSize="28" FontWeight="SemiBold"/>

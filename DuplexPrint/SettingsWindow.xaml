@@ -8,7 +8,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#F3F2ED">
         <StackPanel Margin="28">
             <TextBlock Text="A nyomtatódhoz igazítva." FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
-            <TextBlock Text="Az új beállítás a következő feladatra érvényes. Másik tálcánál először próbálj ki négy számozott oldalt." TextWrapping="Wrap" Margin="0,0,0,20"/>
+            <TextBlock Text="Az új beállítás a következő feladatra érvényes. Új nyomtatónál vagy másik tálcánál inkább a főablak „Nyomtató beállítása” tesztjét használd: az kitölti ezeket helyetted." TextWrapping="Wrap" Margin="0,0,0,20"/>
             <DockPanel Margin="0,0,0,16"><Button Content="Profil importálása…" Click="Import_Click" DockPanel.Dock="Left"/><Button Content="Profil exportálása…" Click="Export_Click" HorizontalAlignment="Right"/></DockPanel>
             <TextBlock Text="PROFIL NEVE" Style="{StaticResource Label}"/>
             <TextBox x:Name="ProfileName" Margin="0,0,0,16" MaxLength="150" AutomationProperties.Name="Profil neve"/>

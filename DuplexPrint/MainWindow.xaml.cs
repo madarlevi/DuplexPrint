@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Win32;
 using System.ComponentModel;
 using System.Drawing.Printing;
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
     private readonly Func<string, string, CancellationToken, Task> printPass;
     private readonly Func<string, bool> validatePrinter;
     private readonly SettingsStore settingsStore;
+    private readonly ProfileLibrary profiles;
     private AppSettings settings;
     private PrintProfile? jobProfile;
     private string? settingsWarning;
@@ -39,6 +41,10 @@ public partial class MainWindow : Window
         printPass = submitPass ?? WindowsPdfPrinter.PrintAsync;
         validatePrinter = isPrinterValid ?? (printer => !AppPaths.IsCapturePrinter(printer) && new PrinterSettings { PrinterName = printer }.IsValid);
         settingsStore = store ?? new SettingsStore(AppPaths.SettingsFile);
+        // Profiles live beside settings.json: AppPaths.ProfilesDirectory for the app, a temporary folder in tests.
+        profiles = new ProfileLibrary(Path.Combine(Path.GetDirectoryName(settingsStore.FilePath)!, "Profiles"), AppPaths.BundledCatalogFile);
+        try { profiles.Load(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Trace.TraceWarning("Profiles unavailable: " + ex.Message); }
         settings = settingsStore.Load(out settingsWarning);
         txtPrinterStatus.Text = settingsWarning ?? "";
         UpdateProfile();
@@ -219,6 +225,7 @@ public partial class MainWindow : Window
         PrinterComboBox.IsEnabled = !busy && !loadingPrinters && jobPrinter is null;
         btnRefresh.IsEnabled = !busy && !loadingPrinters && jobPrinter is null;
         btnSettings.IsEnabled = !busy && jobPrinter is null;
+        btnSetup.IsEnabled = btnProfiles.IsEnabled = !busy && !loadingPrinters && jobPrinter is null;
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -239,7 +246,12 @@ public partial class MainWindow : Window
 
     private void UpdateProfile()
     {
-        txtProfile.Text = "Profil: " + settings.Profile.Name;
+        string? notice = null;
+        try { notice = profiles.ActiveNotice(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        txtProfile.Text = "Profil: " + settings.Profile.Name + (notice is not null ? " · ⚠ " + notice
+            : settings.Profile.Id != ProfileDocument.BuiltIn.Id ? ""
+            : " · Új nyomtatónál használd a „Nyomtató beállítása” gombot, vagy keress kész profilt a Profilok között.");
         txtOrder.Text = "Előlapok: " + (settings.Profile.FrontOrder == PageOrder.Ascending ? "1, 3, 5, …" : "…, 5, 3, 1") +
             "   |   Hátlapok: " + (settings.Profile.BackOrder == PageOrder.Ascending ? "2, 4, 6, …" : "…, 6, 4, 2");
     }
@@ -249,11 +261,44 @@ public partial class MainWindow : Window
         var editor = new SettingsWindow(settingsStore, settings with { PrinterName = PrinterComboBox.SelectedItem as string ?? settings.PrinterName }) { Owner = this };
         if (editor.ShowDialog() == true)
         {
+            // Unless untouched, the edited profile is no longer the library profile it came from.
+            if (editor.Result.Profile != settings.Profile)
+                try { profiles.WriteActive(new ActiveProfile { Kind = ProfileKind.Other }); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Trace.TraceWarning(ex.Message); }
             settings = editor.Result;
             settingsWarning = null;
             txtPrinterStatus.Text = "";
             UpdateProfile();
         }
+    }
+
+    private void BtnSetup_Click(object sender, RoutedEventArgs e)
+    {
+        var printers = PrinterComboBox.ItemsSource as IEnumerable<string> ?? [];
+        var wizard = new PrinterSetupWindow(settingsStore, settings, printers, PrinterComboBox.SelectedItem as string, printPass, profiles) { Owner = this };
+        if (wizard.ShowDialog() == true)
+        {
+            settings = wizard.Result;
+            settingsWarning = null;
+            txtPrinterStatus.Text = "";
+            PrinterComboBox.SelectedItem = settings.PrinterName;
+            UpdateProfile();
+        }
+    }
+
+    private void BtnProfiles_Click(object sender, RoutedEventArgs e)
+    {
+        var printers = PrinterComboBox.ItemsSource as IEnumerable<string> ?? [];
+        var manager = new ProfilesWindow(settingsStore, settings, profiles, printers, PrinterComboBox.SelectedItem as string, printPass) { Owner = this };
+        manager.ShowDialog();
+        if (manager.Changed)
+        {
+            settings = manager.Result;
+            settingsWarning = null;
+            txtPrinterStatus.Text = "";
+            if (printers.Contains(settings.PrinterName)) PrinterComboBox.SelectedItem = settings.PrinterName;
+        }
+        UpdateProfile();
     }
 
     private void Window_DragOver(object sender, DragEventArgs e)

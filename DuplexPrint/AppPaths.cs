@@ -17,7 +17,11 @@ internal static class AppPaths
 
     public static string DataDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DuplexPrint");
-    public static string SettingsFile => Path.Combine(File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.mode"))
-        ? AppContext.BaseDirectory : DataDirectory, "settings.json");
+    private static bool IsPortable => File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.mode"));
+    public static string SettingsFile => Path.Combine(IsPortable ? AppContext.BaseDirectory : DataDirectory, "settings.json");
+    /// <summary>Personal profiles, the downloaded community catalog and the active profile's origin.</summary>
+    public static string ProfilesDirectory => Path.Combine(IsPortable ? AppContext.BaseDirectory : DataDirectory, "Profiles");
+    /// <summary>The community catalog shipped with this build (docs/COMMUNITY_PROFILES.md); may be absent.</summary>
+    public static string BundledCatalogFile => Path.Combine(AppContext.BaseDirectory, "catalog", "catalog.json");
     public static bool IsCapturePrinter(string name) => string.Equals(name, VirtualPrinterName, StringComparison.OrdinalIgnoreCase);
 }

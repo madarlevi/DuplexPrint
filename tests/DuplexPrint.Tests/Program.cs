@@ -23,6 +23,27 @@ internal static class Program
             if (args[1] == "wait") Thread.Sleep(30_000);
             return int.Parse(args[1]);
         }
+        // A fresh process, as in the app: the wizard's test sheet must not depend on earlier font setup.
+        if (args.Length == 2 && args[0] == "--test-sheet")
+        {
+            PrinterTestSheet.Create(args[1]);
+            return 0;
+        }
+        // Used by build.yml: the downloaded community catalog must pass the app's own validator before it ships.
+        if (args.Length == 2 && args[0] == "--validate-catalog")
+        {
+            try
+            {
+                var catalog = ProfileJson.ParseCatalog(File.ReadAllText(args[1]));
+                Console.WriteLine($"Valid catalog {catalog.Sequence}: {catalog.Profiles.Count} profile(s), {catalog.Revoked.Count} revocation(s).");
+                return 0;
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException)
+            {
+                Console.Error.WriteLine("Invalid catalog: " + ex.Message);
+                return 1;
+            }
+        }
         if (args.Length > 0 && args[0] == "--print-pass")
         {
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "received.json"), JsonSerializer.Serialize(args));
@@ -34,6 +55,8 @@ internal static class Program
             ProfileWorkflowTests.Run(Root, Check);
             NativePrintingTests.Run(Root, Check);
             PrinterPipeTests.Run(Root, Check);
+            PrinterSetupTests.Run(Root, Check);
+            CommunityProfileTests.Run(Root, Check);
             for (int pages = 1; pages <= 9; pages++)
                 foreach (bool reverse in new[] { false, true })
                 {

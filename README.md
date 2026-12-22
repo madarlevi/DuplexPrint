@@ -41,6 +41,12 @@ A successful build is not proof of perfect physical paper handling.
 - Preserve the original HP LaserJet 4250tn workflow: odd pages ascending,
   then even pages ascending, with an explicit click before **each** batch.
 - Handle single-page files and pad an unpaired last front with a blank back.
+- **Printer setup wizard** (*Nyomtató beállítása*): prints a two-sheet test, asks
+  what is on the back of sheet 1 and works out how to reload the paper and in
+  which order and direction to send the backs.
+- **Community printer profiles** (*Profilok*): browse, search by model, filter by
+  Ellenőrzött / Tesztelés alatt / Nem tesztelt, apply, fix a profile with the
+  Profile Assistant, keep personal profiles and submit yours to the community.
 - Import/export printer profiles; edit `settings.json` or use the settings window.
 - Configure front/back order independently, optional 180° back rotation and
   printer-specific reloading instructions.
@@ -158,8 +164,9 @@ signed-in user; details and limits (several users, default printer) are in the
 
 1. Choose **PDF kiválasztása** or drag a PDF onto the window.
 2. Select the physical printer. **Frissítés** refreshes available printers.
-3. In **Beállítások**, select/import the correct printer/tray profile if needed.
-   The default is **HP LaserJet 4250tn · eredeti sorrend**.
+3. With a new printer or tray, run **Nyomtató beállítása** once (see below).
+   Otherwise the default profile is **HP LaserJet 4250tn · eredeti sorrend**;
+   **Beállítások** can import or edit another one.
 4. Click **Első adag nyomtatása**. For five pages this sends `1, 3, 5`.
 5. **Wait until every sheet physically leaves the printer.** Follow the displayed
    reloading instructions. The default preserves the original instruction:
@@ -170,13 +177,43 @@ signed-in user; details and limits (several users, default printer) are in the
 7. Check the output, then choose **Bezárás**. A single-page PDF needs no second pass.
 
 The exact tray/feed path on the HP LaserJet 4250tn has not been specified or
-physically revalidated in this review. First try four numbered pages; then test
-an odd-page document. Do not assume one tray's reloading instructions fit another.
+physically revalidated in this review. Do not assume one tray's reloading
+instructions fit another: run the printer setup wizard for each printer and tray.
 
 A completed worker confirms **submission**, not that paper has finished printing.
 Check the Windows queue and sheets after errors or cancellation before retrying.
 Already submitted jobs can survive worker termination. A second-pass retry
 resubmits backs only.
+
+### Printer setup wizard
+
+![Actual printer setup window](assets/screenshots/printer-setup-window.png)
+
+**Nyomtató beállítása** (next to *Beállítások*) finds the right settings for one
+printer and tray with two sheets of paper:
+
+1. Choose the printer and put at least 2 blank A4 sheets in the tray you will use.
+2. **Tesztlapok nyomtatása** prints the fronts: two pages with a large **1** and
+   **3** and an arrow marked *FELÜL* (top).
+3. The wizard says how to put the stack back. The first try is: turn the whole
+   stack over along its long edge, like a page of a book, without rotating it.
+   Then **Visszatettem · Hátoldalak nyomtatása** prints **2** and **4**.
+4. Take the sheet with the **1**, arrow up, turn it over like a book page and pick
+   what is on its back:
+
+| On the back of 1 | What DuplexPrint changes |
+| --- | --- |
+| **2**, upright | Nothing: the settings are right. Save them. |
+| **2**, upside down | Sends the backs rotated by 180°; reload the paper exactly as before. |
+| **4** (upright or upside down) | Sends the backs in reverse order (and rotated if upside down). |
+| Blank: the 2 was printed on the same side as the 1 | Tells you **not** to turn the stack over next time (and, as turning the stack also reverses its order, reverses the backs). |
+| Something else (jam, missing sheet) | Nothing; repeat the test with new sheets. |
+
+After any change the wizard prints a check round on 2 new sheets and asks again.
+Only an upright **2** saves the result: the printer, the back order and rotation,
+and the reloading text that the main window then shows before every second pass.
+The profile is called *‹printer› · tesztelt beállítás*; running the wizard again
+continues from it. Closing the wizard without that answer changes nothing.
 
 ### Settings and printer profiles
 
@@ -196,14 +233,39 @@ The settings window shows the active path:
 The prior settings are retained as `settings.json.bak` when saving. Invalid,
 unsupported or oversized JSON loads safe defaults and shows a warning, without
 silently overwriting the broken file. Profile files cannot contain commands.
-There are no automatic profile downloads.
 
 See [configuration documentation](configuration/README.md) and the included
-[HP profile](configuration/profiles/hp-laserjet-4250tn.json). A separate profile
-repository starter is prepared locally under `printer-profiles-repo/`; it is
-intentionally ignored by this repository and has its own README, MIT license,
-schema, contribution guide and validation workflow. Suggested future repository:
-`madarlevi/DuplexPrint-Profiles` (not created automatically).
+[HP profile](configuration/profiles/hp-laserjet-4250tn.json).
+
+### Community printer profiles
+
+![Actual profiles window](assets/screenshots/profiles-window.png)
+
+**Profilok** opens profiles shared by other users. They live in a separate
+repository, [madarlevi/duplexprint-profiles](https://github.com/madarlevi/duplexprint-profiles).
+
+- **Közösségi profilok:** search by printer model or name and filter by status.
+  A profile can list several models; each has its own status. *Ellenőrzött*
+  means at least one recorded, passed test on that exact model. *Alkalmazás*
+  applies the profile to the selected printer. *Adatbázis frissítése* downloads
+  the newest approved profiles; nothing is downloaded or applied without a click,
+  and each release bundles the catalog current at build time.
+- **Nem működik jól…** starts the Profile Assistant: it asks what went wrong
+  (the same pictures as the setup wizard), prints test sheets and saves the fix
+  as a **separate personal profile**. The community profile is never changed.
+- **Saját profilok:** your profiles from the setup wizard, the assistant, import
+  or *Jelenlegi beállítás mentése*; apply, export, delete.
+- **Beküldés a közösségnek…** adds your test report (model, tray, paper,
+  result), checks the profile and opens the repository's GitHub form, filled in.
+  You submit it with your own GitHub account; the app holds no token. An
+  automatic check comments, a maintainer approves, and the profile appears in
+  the next catalog and the next DuplexPrint release.
+
+Profiles are data only. Downloads come from one fixed HTTPS address, are
+size-limited and fully validated, and an older catalog never replaces a newer
+one. Revoked profiles are marked and cannot be applied; the main window warns if
+the active profile was revoked or has a newer version. Design and rules:
+[docs/COMMUNITY_PROFILES.md](docs/COMMUNITY_PROFILES.md).
 
 ### Quality and paper size
 
@@ -311,7 +373,7 @@ Read [GitHub setup — Hungarian guide](docs/GITHUB_HU.md) for secrets and relea
 | --- | --- |
 | Missing PDF worker | Extract the complete ZIP again; keep both application EXEs together. |
 | No printer / printer disappeared | Check the Windows driver and Print Spooler, then choose **Frissítés**. |
-| Wrong pairing or upside-down backs | Use the correct tray profile; test four numbered pages and adjust order/180° back rotation. |
+| Wrong pairing or upside-down backs | Run **Nyomtató beállítása** for that printer and tray; it adjusts order, 180° back rotation and the reloading instructions. |
 | Invalid settings | Fix the JSON or explicitly save defaults in settings; the original file is preserved as a backup. |
 | PDF cannot be prepared | Wait for copying to finish. Password-required documents and print restrictions are not bypassed. |
 | Setup says DuplexPrint is still running | Finish or close the open job, right-click the tray icon → **Kilépés**, run the setup again. |

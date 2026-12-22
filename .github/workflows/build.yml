@@ -19,7 +19,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     env:
-      PACKAGE_VERSION: ${{ inputs.version || '1.0.3' }}
+      PACKAGE_VERSION: ${{ inputs.version || '1.1.0' }}
     defaults:
       run:
         shell: pwsh
@@ -49,8 +49,26 @@ jobs:
         run: |
           & ./tests/DuplexPrint.Tests/bin/Release/net10.0-windows/DuplexPrint.Tests.exe
           if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
+      - name: Community profile catalog
+        # The approved profiles at build time ship as catalog\catalog.json. The app's own
+        # validator checks the download first. Releases require it; other builds go on without.
+        env:
+          REQUIRE_CATALOG: ${{ inputs.version != '' }}
+        run: |
+          $catalog = Join-Path $env:RUNNER_TEMP 'catalog.json'
+          try {
+            Invoke-WebRequest -Uri 'https://github.com/madarlevi/duplexprint-profiles/releases/latest/download/catalog.json' `
+              -OutFile $catalog -MaximumRedirection 5 -TimeoutSec 60
+          } catch {
+            if ($env:REQUIRE_CATALOG -eq 'true') { throw "The profile catalog could not be downloaded: $_" }
+            Write-Warning "No profile catalog bundled: $_"
+            exit 0
+          }
+          & ./tests/DuplexPrint.Tests/bin/Release/net10.0-windows/DuplexPrint.Tests.exe --validate-catalog $catalog
+          if ($LASTEXITCODE -ne 0) { throw 'The downloaded profile catalog is invalid; nothing was packaged.' }
+          "CATALOG_FILE=$catalog" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Publish and validate self-contained Windows x64 ZIP
-        run: ./scripts/Package.ps1 -Version $env:PACKAGE_VERSION
+        run: ./scripts/Package.ps1 -Version $env:PACKAGE_VERSION -CatalogFile "$env:CATALOG_FILE"
       - name: Ensure Inno Setup 6 is available
         run: |
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
@@ -59,7 +77,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
           }
       - name: Build the Windows installer (Inno Setup)
-        run: ./scripts/Package-Setup.ps1 -Version $env:PACKAGE_VERSION
+        run: ./scripts/Package-Setup.ps1 -Version $env:PACKAGE_VERSION -CatalogFile "$env:CATALOG_FILE"
       - name: Upload validated packages and checksums
         uses: actions/upload-artifact@v4
         with:

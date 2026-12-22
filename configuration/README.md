@@ -18,6 +18,18 @@ of 0° or 180°. The initial HP LaserJet 4250tn profile preserves the author's
 original ascending/ascending workflow. It has not been physically revalidated
 for a specified tray. A profile is locked for both passes once printing begins.
 
-Import/export works on the profile object alone; see `profiles/` and
-`profile.schema.json`. The app does not fetch profiles from the internet.
+Settings import/export works on the profile object alone (format 1); see
+`profiles/` and `profile.schema.json`. The **Profilok** window uses profile
+format 2 (settings plus per-model test status) and also imports format-1 files.
+It keeps its files in `Profiles\` next to `settings.json`:
+
+| File | What |
+| --- | --- |
+| `Profiles\Personal\<id>.json` | Your own profiles: from the setup wizard, the Profile Assistant, import or *Jelenlegi beállítás mentése*. |
+| `Profiles\community-catalog.json` | The community catalog last downloaded with *Adatbázis frissítése*. |
+| `Profiles\active-profile.json` | Which library profile (and version) is applied, for revocation and update notices. |
+
+The community catalog is fetched only when you click *Adatbázis frissítése*;
+releases also bundle it as `catalog\catalog.json` beside the program. See
+[docs/COMMUNITY_PROFILES.md](../docs/COMMUNITY_PROFILES.md).
 Personal `settings.json`, backups and captured documents are ignored by Git.

@@ -22,7 +22,7 @@ git ls-files
 Ellenőrizd a listát: ne legyen benne `artifacts`, `.vs`, `bin`, `obj`, privát
 `settings.json`, PDF-dokumentum, EXE/DLL/ZIP vagy tanúsítvány/kulcs.
 A `.github` mappát viszont töltsd fel, és a `packages.lock.json` fájlokat tartsd meg.
-A `printer-profiles-repo` külön repóhoz készült, itt szándékosan figyelmen kívül marad.
+A közösségi profilok külön repóban vannak (`madarlevi/duplexprint-profiles`), ide nem kerülnek.
 
 Ha Git nevet/e-mailt kér, a saját GitHubos nevedet és ellenőrzött vagy GitHub
 által adott no-reply címedet állítsd be; személyes címet nem szükséges publikálnod.
@@ -101,8 +101,10 @@ aláíratlanul kerül a prerelease-be.
 
 ## Külön profilrepo
 
-A helyi `printer-profiles-repo/` tartalmát másold egy külön mappába, és annak
-README-je szerint töltsd fel egy új repóba. Javasolt név:
-**madarlevi/DuplexPrint-Profiles**. Saját MIT licencet, sémát és JSON-validáló
-workflow-t tartalmaz. A fő alkalmazás nem tölt le automatikusan profilokat;
-a felhasználó a beállításokban importálhatja őket.
+A közösségi profilok a **madarlevi/duplexprint-profiles** repóban vannak (MIT).
+Ott a profilok `profiles/<id>.json` fájlok, a visszavonások a `revoked.json`-ban.
+A beküldés GitHub-issue-űrlapon jön; a `Check submission` workflow ellenőriz és
+hozzászól, te az **`approved`** címkével hagyod jóvá, az `Approve submission`
+beírja a profilt, a `Publish catalog` pedig kiadja a `catalog-<n>` release-t.
+A DuplexPrint buildje ezt a legfrissebb katalógust tölti le, ellenőrzi és
+csomagolja be. Részletek: `docs/COMMUNITY_PROFILES.md` és a profilrepó README-je.

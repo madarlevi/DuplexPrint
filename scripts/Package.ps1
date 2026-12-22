@@ -1,11 +1,14 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$')]
-    [string]$Version = '1.0.3',
+    [string]$Version = '1.1.0',
     [string]$OutputDirectory = '',
     [switch]$FrameworkDependent,
     [switch]$NoPortableMarker,
-    [string[]]$MSBuildArguments = @()
+    [string[]]$MSBuildArguments = @(),
+    # The community profile catalog (catalog.json from madarlevi/duplexprint-profiles), already validated.
+    # Shipped as catalog\catalog.json; without it the app offers its built-in profile only.
+    [string]$CatalogFile = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -41,6 +44,11 @@ Copy-Item -LiteralPath (Join-Path $repo 'licenses') -Destination $packageRoot -R
 Copy-Item -LiteralPath (Join-Path $repo 'assets') -Destination $packageRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'docs') -Destination $packageRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'configuration') -Destination $packageRoot -Recurse
+if ($CatalogFile) {
+    if (!(Test-Path -LiteralPath $CatalogFile -PathType Leaf)) { throw "Catalog file not found: $CatalogFile" }
+    New-Item -ItemType Directory -Force -Path (Join-Path $packageRoot 'catalog') | Out-Null
+    Copy-Item -LiteralPath $CatalogFile -Destination (Join-Path $packageRoot 'catalog/catalog.json')
+}
 if (!$NoPortableMarker) { Set-Content -Encoding ascii -LiteralPath (Join-Path $packageRoot 'portable.mode') -Value 'Keep settings.json beside DuplexPrint.exe.' }
 
 $allowedExecutables = @('DuplexPrint.exe', 'DuplexPrint.PdfWorker.exe')
@@ -97,6 +105,7 @@ try {
     foreach ($required in @('DuplexPrint.exe', 'DuplexPrint.PdfWorker.exe', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.txt')) {
         if ($entries -cnotcontains "$name/$required") { throw "ZIP is missing $required" }
     }
+    if ($CatalogFile -and $entries -cnotcontains "$name/catalog/catalog.json") { throw 'ZIP is missing catalog/catalog.json' }
     if ($entries | Where-Object { $_ -match '(?i)(\.(pdb|tmp|obj|lib|ilk)$|/(bin|obj|\.vs)/)' -or
         ($_ -like '*.exe' -and [IO.Path]::GetFileName($_) -notin $allowedExecutables) }) {
         throw 'ZIP validation found prohibited files.'

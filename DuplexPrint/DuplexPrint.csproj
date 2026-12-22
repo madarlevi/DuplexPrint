@@ -9,7 +9,7 @@
     <!-- Only for the notification-area icon (TrayIcon.cs); WPF stays the UI framework. -->
     <UseWindowsForms>true</UseWindowsForms>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <Version>1.0.3</Version>
+    <Version>1.1.0</Version>
     <Description>Guided manual duplex PDF printing for Windows.</Description>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NativeWorkerDirectory>$(MSBuildProjectDirectory)\obj\native\$(Configuration)\win-x64</NativeWorkerDirectory>

@@ -1,0 +1,112 @@
+<Window x:Class="VirtualDuplexPrinter.PrinterSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DuplexPrint · Nyomtató beállítása" Width="760" Height="720" MinWidth="620" MinHeight="560"
+        Background="#F3F2ED" Foreground="#192E35" FontFamily="Segoe UI" FontSize="14"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Design.xaml"/></ResourceDictionary.MergedDictionaries>
+            <!-- A small sheet of paper with a number on it; Tag = the number, the RenderTransform turns it. -->
+            <Style x:Key="Sheet" TargetType="Border">
+                <Setter Property="Width" Value="52"/><Setter Property="Height" Value="72"/>
+                <Setter Property="BorderBrush" Value="#192E35"/><Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="Background" Value="#FAFBF8"/><Setter Property="Margin" Value="0,0,0,10"/>
+                <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            </Style>
+            <Style x:Key="Option" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Margin" Value="0,0,10,10"/><Setter Property="Padding" Value="12,14"/>
+                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#F3F2ED">
+        <StackPanel Margin="30,26,30,24">
+            <TextBlock x:Name="txtStep" Text="NYOMTATÓ BEÁLLÍTÁSA · 1 / 3" Style="{StaticResource Label}"/>
+            <TextBlock x:Name="txtTitle" Text="Állítsuk be a nyomtatódat." FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+            <!-- 1. Start: printer and paper -->
+            <StackPanel x:Name="panelStart">
+                <TextBlock x:Name="txtStartIntro" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,18"
+                           Text="Két lapra kinyomtatok egy tesztet: először az előoldalakat, aztán – miután visszatetted a papírt – a hátoldalakat. A végén megkérdezem, mi lett a lapokon, és ebből beállítom, hogyan kell a papírt visszatenni, és milyen sorrendben, milyen irányban küldjem a hátoldalakat."/>
+                <TextBlock Text="FIZIKAI NYOMTATÓ" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="cmbPrinter" AutomationProperties.Name="Fizikai nyomtató" Margin="0,0,0,16"/>
+                <Border x:Name="paperHint" Background="#E8EDE7" BorderBrush="#CFD8CF" BorderThickness="1" Padding="16" Margin="0,0,0,20">
+                    <TextBlock TextWrapping="Wrap" LineHeight="21"
+                               Text="Tegyél legalább 2 üres A4-es lapot abba a tálcába, amelyikből később is nyomtatni fogsz. A teszt alatt végig ugyanazt a tálcát használd."/>
+                </Border>
+                <Button x:Name="btnStart" Content="Tesztlapok nyomtatása  →" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Click="BtnStart_Click"/>
+            </StackPanel>
+
+            <!-- 2. Reload the paper -->
+            <StackPanel x:Name="panelReload" Visibility="Collapsed">
+                <TextBlock TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,16"
+                           Text="Az előoldalak (1 és 3) elmentek a nyomtatóra. Várd meg, amíg mindkét lap kijön."/>
+                <Border Background="#E8EDE7" BorderBrush="#CFD8CF" BorderThickness="1" Padding="18" Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock Text="ÍGY TEDD VISSZA" Style="{StaticResource Label}"/>
+                        <TextBlock x:Name="txtReload" TextWrapping="Wrap" LineHeight="22" FontSize="15"/>
+                    </StackPanel>
+                </Border>
+                <Button x:Name="btnBacks" Content="Visszatettem · Hátoldalak nyomtatása  →" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Click="BtnBacks_Click"/>
+            </StackPanel>
+
+            <!-- 3. What came out -->
+            <StackPanel x:Name="panelQuestion" Visibility="Collapsed">
+                <TextBlock x:Name="txtQuestionIntro" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,18"
+                           Text="Várd meg, amíg mindkét lap kijön. Vedd kézbe azt a lapot, amelyiken a nagy 1-es van, úgy, hogy a nyíl felfelé mutasson. Fordítsd át jobbról balra, mint egy könyv lapját. Melyik képhez hasonlít a hátoldala?"/>
+                <UniformGrid Columns="3" Margin="0,0,-10,6">
+                    <Button x:Name="optCorrect" Style="{StaticResource Option}" Tag="Correct" Click="Observation_Click" AutomationProperties.Name="2-es, álló helyzetben">
+                        <StackPanel><Border Style="{StaticResource Sheet}"><TextBlock Text="2" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <TextBlock Text="2-es, egyenesen" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Option}" Tag="UpsideDown" Click="Observation_Click" AutomationProperties.Name="2-es, fejjel lefelé">
+                        <StackPanel><Border Style="{StaticResource Sheet}"><Border.RenderTransform><RotateTransform Angle="180"/></Border.RenderTransform><TextBlock Text="2" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <TextBlock Text="2-es, de fejjel lefelé" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Option}" Tag="SameSide" Click="Observation_Click" AutomationProperties.Name="Üres, minden ugyanarra az oldalra került">
+                        <StackPanel><Border Style="{StaticResource Sheet}"/>
+                            <TextBlock Text="Üres – a 2-es is az elejére került" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Option}" Tag="WrongSheet" Click="Observation_Click" AutomationProperties.Name="4-es, álló helyzetben">
+                        <StackPanel><Border Style="{StaticResource Sheet}"><TextBlock Text="4" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <TextBlock Text="4-es, egyenesen" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Option}" Tag="WrongSheetUpsideDown" Click="Observation_Click" AutomationProperties.Name="4-es, fejjel lefelé">
+                        <StackPanel><Border Style="{StaticResource Sheet}"><Border.RenderTransform><RotateTransform Angle="180"/></Border.RenderTransform><TextBlock Text="4" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <TextBlock Text="4-es, fejjel lefelé" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Option}" Tag="Other" Click="Observation_Click" AutomationProperties.Name="Valami más történt">
+                        <StackPanel><Border Style="{StaticResource Sheet}" BorderBrush="#A43720"><TextBlock Text="?" FontSize="30" FontWeight="Bold" Foreground="#A43720" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <TextBlock Text="Más történt (elakadt, hiányzik egy lap)" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
+
+            <!-- Assistant only: an unknown reloading text and a "same side" answer need one more fact. -->
+            <StackPanel x:Name="panelFlip" Visibility="Collapsed">
+                <TextBlock TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,18"
+                           Text="A második adag előtt átfordítottad a köteget (mint egy könyv lapját), vagy úgy tetted vissza, ahogy kijött?"/>
+                <WrapPanel>
+                    <Button x:Name="btnTurnedOver" Content="Átfordítottam" Click="Flip_Click" Tag="True" Margin="0,0,10,0"/>
+                    <Button x:Name="btnNotTurnedOver" Content="Nem fordítottam át" Click="Flip_Click" Tag="False"/>
+                </WrapPanel>
+            </StackPanel>
+
+            <!-- 4. Result: done, or what changed and a check round -->
+            <StackPanel x:Name="panelResult" Visibility="Collapsed">
+                <Border x:Name="resultBox" Background="#E8EDE7" BorderBrush="#CFD8CF" BorderThickness="1" Padding="18" Margin="0,0,0,20">
+                    <TextBlock x:Name="txtResult" TextWrapping="Wrap" LineHeight="22"/>
+                </Border>
+                <Button x:Name="btnResult" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Click="BtnResult_Click"/>
+            </StackPanel>
+
+            <ProgressBar x:Name="progress" Height="4" BorderThickness="0" Foreground="#B84420" Background="#D8DFD7" Margin="0,18,0,12" Visibility="Hidden" IsIndeterminate="True"/>
+            <TextBlock x:Name="txtStatus" Foreground="#A43720" TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <DockPanel>
+                <Button x:Name="btnCancel" Content="Mégse" Click="BtnCancel_Click" DockPanel.Dock="Left"/>
+                <TextBlock x:Name="txtRound" Foreground="#596A6C" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

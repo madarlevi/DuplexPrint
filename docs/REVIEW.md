@@ -1,5 +1,13 @@
 # Review and validation — 2026-10-26
 
+> **Update 2026-12-22 (1.1.0):** added the printer setup wizard and community
+> printer profiles (Profilok window, Profile Assistant, submission to
+> [madarlevi/duplexprint-profiles](https://github.com/madarlevi/duplexprint-profiles)).
+> 96 regression tests and 12 packaging tests pass without print jobs; the live
+> catalog download and the submission check workflow were exercised once. Paper
+> handling of the wizard on a physical printer is not yet tested. Design:
+> [COMMUNITY_PROFILES.md](COMMUNITY_PROFILES.md).
+
 > **Update 2026-12-19:** the experimental MSIX installed edition described below
 > (Print Support virtual printer, native CaptureTask, package inbox) was removed.
 > Windows never delivered print data to it, on a real PC nor in Windows Sandbox,

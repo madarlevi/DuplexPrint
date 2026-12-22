@@ -63,8 +63,8 @@ Előbb várd meg a zöld buildet, nézd át a csomagot, és végezd el a dokumen
 kézi nyomtatópróbát. Ha kiadást szeretnél létrehozni:
 
 ```powershell
-git tag -a v1.0.3 -m "DuplexPrint 1.0.3"
-git push origin v1.0.3
+git tag -a v1.1.0 -m "DuplexPrint 1.1.0"
+git push origin v1.1.0
 ```
 
 **A tag push publikálási művelet:** elindítja a `release.yml` workflow-t.

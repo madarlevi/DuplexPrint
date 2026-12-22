@@ -12,6 +12,11 @@ DuplexPrint guides you through manual duplex PDF printing on a Windows printer.
 It includes its PDF-processing components and uses the Windows PDF renderer:
 **no separate PDF reader is needed**. The interface is Hungarian.
 
+New printer? The **setup wizard** prints a test sheet and works out how to put
+the paper back. Or pick a ready-made, tested profile from the **community printer
+profiles** ([madarlevi/duplexprint-profiles](https://github.com/madarlevi/duplexprint-profiles)),
+fix it with the Profile Assistant if needed, and share your own.
+
 ![Actual DuplexPrint window with a PDF selected](assets/screenshots/main-window.png)
 
 ## Two editions
@@ -41,7 +46,7 @@ A successful build is not proof of perfect physical paper handling.
 - Preserve the original HP LaserJet 4250tn workflow: odd pages ascending,
   then even pages ascending, with an explicit click before **each** batch.
 - Handle single-page files and pad an unpaired last front with a blank back.
-- **Printer setup wizard** (*Nyomtató beállítása*): prints a two-sheet test, asks
+- **Printer setup wizard** (*Nyomtató beállítása*): prints a four-page (two-sheet) test, asks
   what is on the back of sheet 1 and works out how to reload the paper and in
   which order and direction to send the backs.
 - **Community printer profiles** (*Profilok*): browse, search by model, filter by
@@ -76,7 +81,7 @@ No SumatraPDF installation or download is required. Only x64 is prepared.
 ## Install with the setup
 
 1. Open [Releases](https://github.com/madarlevi/DuplexPrint/releases) and download
-   `DuplexPrint-v1.0.3-win-x64-setup.exe` (or a later version).
+   `DuplexPrint-v1.1.0-win-x64-setup.exe` (or a later version).
 2. Run it. While the setup is not code-signed, SmartScreen may show
    "Windows protected your PC": choose **More info → Run anyway**. You can first
    compare the download with the matching `.sha256` file.
@@ -107,13 +112,13 @@ per-user copy; the new setup removes it automatically.
 ## Install the portable edition
 
 1. Open [Releases](https://github.com/madarlevi/DuplexPrint/releases) when a build
-   is available and download `DuplexPrint-v1.0.3-win-x64.zip` (or a later version).
+   is available and download `DuplexPrint-v1.1.0-win-x64.zip` (or a later version).
 2. Right-click the ZIP → **Extract All** into a writable folder.
 3. Launch **DuplexPrint.exe**. Keep all extracted files together.
 4. Select the physical printer and PDF; follow the two printing steps.
 
 ```text
-DuplexPrint-v1.0.3-win-x64/
+DuplexPrint-v1.1.0-win-x64/
   DuplexPrint.exe
   DuplexPrint.PdfWorker.exe
   DuplexPrint.dll
@@ -346,18 +351,22 @@ they never touch the spooler.
 ## Build packages and GitHub Releases
 
 ```powershell
-./scripts/Package.ps1 -Version 1.0.3          # portable ZIP
-./scripts/Package-Setup.ps1 -Version 1.0.3    # setup EXE, needs Inno Setup 6
+./scripts/Package.ps1 -Version 1.1.0          # portable ZIP
+./scripts/Package-Setup.ps1 -Version 1.1.0    # setup EXE, needs Inno Setup 6
 ```
 
 Both default to self-contained win-x64, without trimming/single-file extraction.
 ZIP, setup EXE and SHA-256 files go under ignored `artifacts/packages/`.
 `Package-Setup.ps1` publishes the app without `portable.mode` and compiles
-`installer/DuplexPrint.iss`. No signing key is needed.
+`installer/DuplexPrint.iss`. No signing key is needed. Add
+`-CatalogFile <catalog.json>` to bundle a community profile catalog as
+`catalog\catalog.json`; without it the package offers the built-in profile and
+downloads the catalog on request.
 
 [The Windows workflow](.github/workflows/build.yml) runs restore, Debug/Release
 builds, nonprinting tests, the portable ZIP and the setup on branch pushes, pull
-requests and manual dispatch.
+requests and manual dispatch. It downloads the latest approved profile catalog,
+validates it with the app's own validator and bundles it (required for releases).
 
 [The release workflow](.github/workflows/release.yml) runs the same checks when
 you **push a `vX.Y.Z` tag**, then creates a GitHub **prerelease** with the ZIP,

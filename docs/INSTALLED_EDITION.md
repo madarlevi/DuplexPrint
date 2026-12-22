@@ -231,7 +231,7 @@ out third-party printer drivers in favour of its built-in ones.
 ## Build
 
 ```powershell
-./scripts/Package-Setup.ps1 -Version 1.0.3   # needs Inno Setup 6 (winget install JRSoftware.InnoSetup)
+./scripts/Package-Setup.ps1 -Version 1.1.0   # needs Inno Setup 6 (winget install JRSoftware.InnoSetup)
 ```
 
 The script publishes the app without `portable.mode` (through `Package.ps1`), then
